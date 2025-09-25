@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+
+{% block title %}Doctor Schedule - HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">My Schedule</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="loadTodaySchedule()">Today</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="loadWeekSchedule()">This Week</button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Appointments</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped" id="appointmentsTable">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Patient</th>
+                                <th>Contact</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data will be loaded via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Today's Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <h4 class="text-primary" id="totalAppointments">-</h4>
+                            <small class="text-muted">Total</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-success" id="completedAppointments">-</h4>
+                        <small class="text-muted">Completed</small>
+                    </div>
+                </div>
+                <hr>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <h4 class="text-warning" id="pendingAppointments">-</h4>
+                            <small class="text-muted">Pending</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-danger" id="cancelledAppointments">-</h4>
+                        <small class="text-muted">Cancelled</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary" onclick="markAsCompleted()">
+                        <i class="fas fa-check me-2"></i>Mark as Completed
+                    </button>
+                    <button class="btn btn-warning" onclick="markAsInProgress()">
+                        <i class="fas fa-play me-2"></i>Mark as In Progress
+                    </button>
+                    <button class="btn btn-danger" onclick="cancelAppointment()">
+                        <i class="fas fa-times me-2"></i>Cancel Appointment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Appointment Details Modal -->
+<div class="modal fade" id="appointmentDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Appointment Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="appointmentDetails">
+                <!-- Appointment details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="updateAppointmentStatus()">Update Status</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var selectedAppointmentId = null;
+
+$(document).ready(function() {
+    loadTodaySchedule();
+});
+
+function loadTodaySchedule() {
+    var today = new Date().toISOString().split('T')[0];
+    loadAppointments(today);
+}
+
+function loadWeekSchedule() {
+    var today = new Date();
+    var weekStart = new Date(today.setDate(today.getDate() - today.getDay()));
+    var weekEnd = new Date(today.setDate(today.getDate() - today.getDay() + 6));
+    
+    loadAppointments(weekStart.toISOString().split('T')[0], weekEnd.toISOString().split('T')[0]);
+}
+
+function loadAppointments(startDate, endDate = null) {
+    var url = '/api/appointments/';
+    var params = [];
+    
+    // For now, we'll load all appointments and filter by current user
+    // In a real app, you'd filter by the logged-in doctor
+    $.get(url, function(data) {
+        var appointments = data.results || data;
+        var tbody = $('#appointmentsTable tbody');
+        tbody.empty();
+        
+        appointments.forEach(function(appointment) {
+            var appointmentDate = new Date(appointment.appointment_date);
+            var start = new Date(startDate);
+            var end = endDate ? new Date(endDate) : new Date(startDate);
+            
+            if (appointmentDate >= start && appointmentDate <= end) {
+                var row = '<tr onclick="showAppointmentDetails(' + appointment.id + ')">' +
+                    '<td>' + appointment.appointment_time + '</td>' +
+                    '<td>' + appointment.patient.full_name + '</td>' +
+                    '<td>' + appointment.patient.contact_number + '</td>' +
+                    '<td>' + appointment.reason.substring(0, 50) + (appointment.reason.length > 50 ? '...' : '') + '</td>' +
+                    '<td><span class="badge bg-' + getStatusColor(appointment.status) + '">' + appointment.status + '</span></td>' +
+                    '<td>' +
+                        '<button class="btn btn-sm btn-primary me-1" onclick="event.stopPropagation(); showAppointmentDetails(' + appointment.id + ')">View</button>' +
+                        '<button class="btn btn-sm btn-success me-1" onclick="event.stopPropagation(); markAppointmentCompleted(' + appointment.id + ')">Complete</button>' +
+                    '</td>' +
+                    '</tr>';
+                tbody.append(row);
+            }
+        });
+        
+        updateSummary(appointments);
+    });
+}
+
+function showAppointmentDetails(appointmentId) {
+    selectedAppointmentId = appointmentId;
+    
+    $.get('/api/appointments/' + appointmentId + '/', function(appointment) {
+        var detailsHtml = '<div class="row">';
+        detailsHtml += '<div class="col-md-6">';
+        detailsHtml += '<h6>Patient Information</h6>';
+        detailsHtml += '<p><strong>Name:</strong> ' + appointment.patient.full_name + '</p>';
+        detailsHtml += '<p><strong>Contact:</strong> ' + appointment.patient.contact_number + '</p>';
+        detailsHtml += '<p><strong>Email:</strong> ' + (appointment.patient.email || 'N/A') + '</p>';
+        detailsHtml += '<p><strong>Address:</strong> ' + appointment.patient.address + '</p>';
+        detailsHtml += '</div>';
+        detailsHtml += '<div class="col-md-6">';
+        detailsHtml += '<h6>Appointment Details</h6>';
+        detailsHtml += '<p><strong>Date:</strong> ' + appointment.appointment_date + '</p>';
+        detailsHtml += '<p><strong>Time:</strong> ' + appointment.appointment_time + '</p>';
+        detailsHtml += '<p><strong>Status:</strong> <span class="badge bg-' + getStatusColor(appointment.status) + '">' + appointment.status + '</span></p>';
+        detailsHtml += '<p><strong>Reason:</strong> ' + appointment.reason + '</p>';
+        if (appointment.notes) {
+            detailsHtml += '<p><strong>Notes:</strong> ' + appointment.notes + '</p>';
+        }
+        detailsHtml += '</div>';
+        detailsHtml += '</div>';
+        
+        $('#appointmentDetails').html(detailsHtml);
+        $('#appointmentDetailsModal').modal('show');
+    });
+}
+
+function markAppointmentCompleted(appointmentId) {
+    updateAppointmentStatus(appointmentId, 'COMPLETED');
+}
+
+function markAsCompleted() {
+    if (selectedAppointmentId) {
+        updateAppointmentStatus(selectedAppointmentId, 'COMPLETED');
+    } else {
+        alert('Please select an appointment first.');
+    }
+}
+
+function markAsInProgress() {
+    if (selectedAppointmentId) {
+        updateAppointmentStatus(selectedAppointmentId, 'IN_PROGRESS');
+    } else {
+        alert('Please select an appointment first.');
+    }
+}
+
+function cancelAppointment() {
+    if (selectedAppointmentId) {
+        if (confirm('Are you sure you want to cancel this appointment?')) {
+            updateAppointmentStatus(selectedAppointmentId, 'CANCELLED');
+        }
+    } else {
+        alert('Please select an appointment first.');
+    }
+}
+
+function updateAppointmentStatus(appointmentId, status) {
+    $.ajax({
+        url: '/api/appointments/' + appointmentId + '/',
+        type: 'PATCH',
+        data: JSON.stringify({ status: status }),
+        contentType: 'application/json',
+        headers: {
+            'X-CSRFToken': $('[name=csrfmiddlewaretoken]').val()
+        },
+        success: function(data) {
+            alert('Appointment status updated successfully!');
+            loadTodaySchedule();
+            $('#appointmentDetailsModal').modal('hide');
+        },
+        error: function(xhr) {
+            alert('Error updating appointment status: ' + xhr.responseText);
+        }
+    });
+}
+
+function updateSummary(appointments) {
+    var today = new Date().toISOString().split('T')[0];
+    var todayAppointments = appointments.filter(function(apt) {
+        return apt.appointment_date === today;
+    });
+    
+    var total = todayAppointments.length;
+    var completed = todayAppointments.filter(function(apt) {
+        return apt.status === 'COMPLETED';
+    }).length;
+    var pending = todayAppointments.filter(function(apt) {
+        return apt.status === 'SCHEDULED' || apt.status === 'CONFIRMED';
+    }).length;
+    var cancelled = todayAppointments.filter(function(apt) {
+        return apt.status === 'CANCELLED';
+    }).length;
+    
+    $('#totalAppointments').text(total);
+    $('#completedAppointments').text(completed);
+    $('#pendingAppointments').text(pending);
+    $('#cancelledAppointments').text(cancelled);
+}
+
+function getStatusColor(status) {
+    switch(status) {
+        case 'SCHEDULED': return 'primary';
+        case 'CONFIRMED': return 'info';
+        case 'IN_PROGRESS': return 'warning';
+        case 'COMPLETED': return 'success';
+        case 'CANCELLED': return 'danger';
+        case 'NO_SHOW': return 'secondary';
+        default: return 'secondary';
+    }
+}
+</script>
+{% endblock %}

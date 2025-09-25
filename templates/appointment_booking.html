@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Appointment - HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Book Appointment</h1>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Appointment Details</h5>
+            </div>
+            <div class="card-body">
+                <form id="appointmentForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="patientSelect" class="form-label">Patient *</label>
+                                <select class="form-select" id="patientSelect" required>
+                                    <option value="">Select Patient</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="doctorSelect" class="form-label">Doctor *</label>
+                                <select class="form-select" id="doctorSelect" required>
+                                    <option value="">Select Doctor</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="appointmentDate" class="form-label">Appointment Date *</label>
+                                <input type="date" class="form-control" id="appointmentDate" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="appointmentTime" class="form-label">Appointment Time *</label>
+                                <input type="time" class="form-control" id="appointmentTime" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Reason for Visit *</label>
+                        <textarea class="form-control" id="reason" rows="3" required placeholder="Describe the reason for the appointment..."></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Additional Notes</label>
+                        <textarea class="form-control" id="notes" rows="2" placeholder="Any additional information..."></textarea>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-calendar-plus me-2"></i>Book Appointment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Doctor Availability</h5>
+            </div>
+            <div class="card-body">
+                <div id="availabilityInfo">
+                    <p class="text-muted">Select a doctor and date to view availability.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Recent Appointments</h5>
+            </div>
+            <div class="card-body">
+                <div id="recentAppointments">
+                    <!-- Recent appointments will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    loadPatients();
+    loadDoctors();
+    loadRecentAppointments();
+    
+    // Set minimum date to today
+    var today = new Date().toISOString().split('T')[0];
+    $('#appointmentDate').attr('min', today);
+    
+    // Check availability when doctor or date changes
+    $('#doctorSelect, #appointmentDate').change(function() {
+        checkAvailability();
+    });
+    
+    // Form submission
+    $('#appointmentForm').submit(function(e) {
+        e.preventDefault();
+        bookAppointment();
+    });
+});
+
+function loadPatients() {
+    $.get('/api/patients/', function(data) {
+        var patients = data.results || data;
+        var select = $('#patientSelect');
+        select.empty().append('<option value="">Select Patient</option>');
+        
+        patients.forEach(function(patient) {
+            select.append('<option value="' + patient.id + '">' + patient.full_name + '</option>');
+        });
+    });
+}
+
+function loadDoctors() {
+    $.get('/api/doctors/', function(data) {
+        var doctors = data.results || data;
+        var select = $('#doctorSelect');
+        select.empty().append('<option value="">Select Doctor</option>');
+        
+        doctors.forEach(function(doctor) {
+            if (doctor.is_available) {
+                select.append('<option value="' + doctor.id + '">' + doctor.full_name + ' - ' + doctor.specialization + '</option>');
+            }
+        });
+    });
+}
+
+function checkAvailability() {
+    var doctorId = $('#doctorSelect').val();
+    var date = $('#appointmentDate').val();
+    
+    if (doctorId && date) {
+        $.get('/api/appointments/?doctor_id=' + doctorId + '&appointment_date=' + date, function(data) {
+            var appointments = data.results || data;
+            var bookedTimes = appointments.map(function(apt) {
+                return apt.appointment_time;
+            });
+            
+            var availabilityHtml = '<h6>Booked Times:</h6>';
+            if (bookedTimes.length > 0) {
+                availabilityHtml += '<ul class="list-unstyled">';
+                bookedTimes.forEach(function(time) {
+                    availabilityHtml += '<li><span class="badge bg-danger">' + time + '</span></li>';
+                });
+                availabilityHtml += '</ul>';
+            } else {
+                availabilityHtml += '<p class="text-success">No appointments booked for this date.</p>';
+            }
+            
+            $('#availabilityInfo').html(availabilityHtml);
+        });
+    } else {
+        $('#availabilityInfo').html('<p class="text-muted">Select a doctor and date to view availability.</p>');
+    }
+}
+
+function bookAppointment() {
+    var formData = {
+        patient_id: $('#patientSelect').val(),
+        doctor_id: $('#doctorSelect').val(),
+        appointment_date: $('#appointmentDate').val(),
+        appointment_time: $('#appointmentTime').val(),
+        reason: $('#reason').val(),
+        notes: $('#notes').val(),
+        status: 'SCHEDULED'
+    };
+    
+    $.ajax({
+        url: '/api/appointments/',
+        type: 'POST',
+        data: JSON.stringify(formData),
+        contentType: 'application/json',
+        headers: {
+            'X-CSRFToken': $('[name=csrfmiddlewaretoken]').val()
+        },
+        success: function(data) {
+            alert('Appointment booked successfully!');
+            $('#appointmentForm')[0].reset();
+            loadRecentAppointments();
+            checkAvailability();
+        },
+        error: function(xhr) {
+            var errorMsg = 'Error booking appointment.';
+            if (xhr.responseJSON && xhr.responseJSON.detail) {
+                errorMsg = xhr.responseJSON.detail;
+            }
+            alert(errorMsg);
+        }
+    });
+}
+
+function loadRecentAppointments() {
+    $.get('/api/appointments/', function(data) {
+        var appointments = data.results || data;
+        var recentHtml = '';
+        
+        appointments.slice(0, 5).forEach(function(appointment) {
+            recentHtml += '<div class="d-flex justify-content-between align-items-center mb-2">';
+            recentHtml += '<div>';
+            recentHtml += '<strong>' + appointment.patient.full_name + '</strong><br>';
+            recentHtml += '<small class="text-muted">' + appointment.doctor.full_name + '</small>';
+            recentHtml += '</div>';
+            recentHtml += '<div class="text-end">';
+            recentHtml += '<small>' + appointment.appointment_date + '</small><br>';
+            recentHtml += '<span class="badge bg-' + getStatusColor(appointment.status) + '">' + appointment.status + '</span>';
+            recentHtml += '</div>';
+            recentHtml += '</div>';
+        });
+        
+        $('#recentAppointments').html(recentHtml || '<p class="text-muted">No recent appointments.</p>');
+    });
+}
+
+function getStatusColor(status) {
+    switch(status) {
+        case 'SCHEDULED': return 'primary';
+        case 'CONFIRMED': return 'info';
+        case 'IN_PROGRESS': return 'warning';
+        case 'COMPLETED': return 'success';
+        case 'CANCELLED': return 'danger';
+        case 'NO_SHOW': return 'secondary';
+        default: return 'secondary';
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,312 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Admin Dashboard</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary">Export</button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Patients</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="total-patients">-</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Total Doctors</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="total-doctors">-</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-md fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Today's Appointments</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="today-appointments">-</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar-day fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Pending Bills</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="pending-bills">-</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-file-invoice-dollar fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">System Overview</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered" id="system-overview">
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Count</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Total Patients</td>
+                                <td id="overview-patients">-</td>
+                                <td><span class="badge bg-success">Active</span></td>
+                                <td><a href="{% url 'patient_list' %}" class="btn btn-sm btn-primary">Manage</a></td>
+                            </tr>
+                            <tr>
+                                <td>Total Doctors</td>
+                                <td id="overview-doctors">-</td>
+                                <td><span class="badge bg-success">Active</span></td>
+                                <td><a href="/admin/core/doctor/" class="btn btn-sm btn-primary">Manage</a></td>
+                            </tr>
+                            <tr>
+                                <td>Total Appointments</td>
+                                <td id="overview-appointments">-</td>
+                                <td><span class="badge bg-info">Scheduled</span></td>
+                                <td><a href="/admin/core/appointment/" class="btn btn-sm btn-primary">Manage</a></td>
+                            </tr>
+                            <tr>
+                                <td>Pending Bills</td>
+                                <td id="overview-bills">-</td>
+                                <td><span class="badge bg-warning">Pending</span></td>
+                                <td><a href="/admin/core/bill/" class="btn btn-sm btn-primary">Manage</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Admin Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="/admin/" class="btn btn-primary">
+                        <i class="fas fa-cog me-2"></i>Django Admin Panel
+                    </a>
+                    <a href="{% url 'patient_list' %}" class="btn btn-success">
+                        <i class="fas fa-users me-2"></i>Manage Patients
+                    </a>
+                    <a href="{% url 'appointment_booking' %}" class="btn btn-info">
+                        <i class="fas fa-calendar-plus me-2"></i>Book Appointment
+                    </a>
+                    <button class="btn btn-warning" onclick="viewReports()">
+                        <i class="fas fa-chart-bar me-2"></i>View Reports
+                    </button>
+                    <button class="btn btn-secondary" onclick="systemSettings()">
+                        <i class="fas fa-cogs me-2"></i>System Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Recent Activity</h6>
+            </div>
+            <div class="card-body">
+                <div id="recentActivity">
+                    <!-- Recent activity will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-primary" id="stat-patients">-</h4>
+                            <small class="text-muted">Total Patients</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-success" id="stat-doctors">-</h4>
+                            <small class="text-muted">Total Doctors</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-info" id="stat-appointments">-</h4>
+                            <small class="text-muted">Total Appointments</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-warning" id="stat-bills">-</h4>
+                            <small class="text-muted">Pending Bills</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    loadAdminDashboard();
+});
+
+function loadAdminDashboard() {
+    loadDashboardStats();
+    loadRecentActivity();
+    loadSystemOverview();
+}
+
+function loadDashboardStats() {
+    // Load total patients
+    $.get('/api/patients/', function(data) {
+        var patients = data.results || data;
+        $('#total-patients').text(patients.length);
+        $('#overview-patients').text(patients.length);
+        $('#stat-patients').text(patients.length);
+    });
+    
+    // Load total doctors
+    $.get('/api/doctors/', function(data) {
+        var doctors = data.results || data;
+        $('#total-doctors').text(doctors.length);
+        $('#overview-doctors').text(doctors.length);
+        $('#stat-doctors').text(doctors.length);
+    });
+    
+    // Load today's appointments
+    var today = new Date().toISOString().split('T')[0];
+    $.get('/api/appointments/?appointment_date=' + today, function(data) {
+        var appointments = data.results || data;
+        $('#today-appointments').text(appointments.length);
+    });
+    
+    // Load total appointments
+    $.get('/api/appointments/', function(data) {
+        var appointments = data.results || data;
+        $('#overview-appointments').text(appointments.length);
+        $('#stat-appointments').text(appointments.length);
+    });
+    
+    // Load pending bills
+    $.get('/api/bills/?status=PENDING', function(data) {
+        var bills = data.results || data;
+        $('#pending-bills').text(bills.length);
+        $('#overview-bills').text(bills.length);
+        $('#stat-bills').text(bills.length);
+    });
+}
+
+function loadSystemOverview() {
+    // Additional system overview data can be loaded here
+    console.log('System overview loaded');
+}
+
+function loadRecentActivity() {
+    $.get('/api/appointments/', function(data) {
+        var appointments = data.results || data;
+        var recentHtml = '';
+        
+        appointments.slice(0, 5).forEach(function(appointment) {
+            recentHtml += '<div class="d-flex justify-content-between align-items-center mb-2">';
+            recentHtml += '<div>';
+            recentHtml += '<strong>' + appointment.patient.full_name + '</strong><br>';
+            recentHtml += '<small class="text-muted">' + appointment.doctor.full_name + ' - ' + appointment.appointment_date + '</small>';
+            recentHtml += '</div>';
+            recentHtml += '<div class="text-end">';
+            recentHtml += '<span class="badge bg-' + getStatusColor(appointment.status) + '">' + appointment.status + '</span>';
+            recentHtml += '</div>';
+            recentHtml += '</div>';
+        });
+        
+        $('#recentActivity').html(recentHtml || '<p class="text-muted">No recent activity.</p>');
+    });
+}
+
+function viewReports() {
+    // Implementation for viewing reports
+    alert('View system reports');
+}
+
+function systemSettings() {
+    // Implementation for system settings
+    alert('System settings');
+}
+
+function getStatusColor(status) {
+    switch(status) {
+        case 'SCHEDULED': return 'primary';
+        case 'CONFIRMED': return 'info';
+        case 'IN_PROGRESS': return 'warning';
+        case 'COMPLETED': return 'success';
+        case 'CANCELLED': return 'danger';
+        case 'NO_SHOW': return 'secondary';
+        default: return 'secondary';
+    }
+}
+</script>
+{% endblock %}

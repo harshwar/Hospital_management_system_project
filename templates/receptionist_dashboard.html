@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+
+{% block title %}Receptionist Dashboard - HMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Receptionist Dashboard</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary">Export</button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Patients</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="total-patients">-</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Today's Appointments</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="today-appointments">-</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar-day fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Available Doctors</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="available-doctors">-</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-md fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Pending Bills</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="pending-bills">-</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-file-invoice-dollar fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Recent Appointments</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered" id="recent-appointments">
+                        <thead>
+                            <tr>
+                                <th>Patient</th>
+                                <th>Doctor</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data will be loaded via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'patient_list' %}" class="btn btn-primary">
+                        <i class="fas fa-users me-2"></i>Manage Patients
+                    </a>
+                    <a href="{% url 'appointment_booking' %}" class="btn btn-success">
+                        <i class="fas fa-calendar-plus me-2"></i>Book Appointment
+                    </a>
+                    <button class="btn btn-info" onclick="viewDoctorSchedules()">
+                        <i class="fas fa-calendar-alt me-2"></i>View Doctor Schedules
+                    </button>
+                    <button class="btn btn-warning" onclick="manageBills()">
+                        <i class="fas fa-file-invoice me-2"></i>Manage Bills
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Today's Schedule</h6>
+            </div>
+            <div class="card-body">
+                <div id="todaySchedule">
+                    <!-- Today's schedule will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    loadReceptionistDashboard();
+});
+
+function loadReceptionistDashboard() {
+    loadDashboardStats();
+    loadRecentAppointments();
+    loadTodaySchedule();
+}
+
+function loadDashboardStats() {
+    // Load total patients
+    $.get('/api/patients/', function(data) {
+        var patients = data.results || data;
+        $('#total-patients').text(patients.length);
+    });
+    
+    // Load today's appointments
+    var today = new Date().toISOString().split('T')[0];
+    $.get('/api/appointments/?appointment_date=' + today, function(data) {
+        var appointments = data.results || data;
+        $('#today-appointments').text(appointments.length);
+    });
+    
+    // Load available doctors
+    $.get('/api/doctors/', function(data) {
+        var doctors = data.results || data;
+        var available = doctors.filter(function(doctor) {
+            return doctor.is_available;
+        }).length;
+        $('#available-doctors').text(available);
+    });
+    
+    // Load pending bills
+    $.get('/api/bills/?status=PENDING', function(data) {
+        var bills = data.results || data;
+        $('#pending-bills').text(bills.length);
+    });
+}
+
+function loadRecentAppointments() {
+    $.get('/api/appointments/', function(data) {
+        var appointments = data.results || data;
+        var tbody = $('#recent-appointments tbody');
+        tbody.empty();
+        
+        appointments.slice(0, 10).forEach(function(appointment) {
+            var row = '<tr>' +
+                '<td>' + appointment.patient.full_name + '</td>' +
+                '<td>' + appointment.doctor.full_name + '</td>' +
+                '<td>' + appointment.appointment_date + '</td>' +
+                '<td>' + appointment.appointment_time + '</td>' +
+                '<td><span class="badge bg-' + getStatusColor(appointment.status) + '">' + appointment.status + '</span></td>' +
+                '<td>' +
+                    '<button class="btn btn-sm btn-primary me-1" onclick="viewAppointment(' + appointment.id + ')">View</button>' +
+                    '<button class="btn btn-sm btn-warning me-1" onclick="editAppointment(' + appointment.id + ')">Edit</button>' +
+                '</td>' +
+                '</tr>';
+            tbody.append(row);
+        });
+    });
+}
+
+function loadTodaySchedule() {
+    var today = new Date().toISOString().split('T')[0];
+    $.get('/api/appointments/?appointment_date=' + today, function(data) {
+        var appointments = data.results || data;
+        var scheduleHtml = '';
+        
+        if (appointments.length > 0) {
+            appointments.forEach(function(appointment) {
+                scheduleHtml += '<div class="d-flex justify-content-between align-items-center mb-2">';
+                scheduleHtml += '<div>';
+                scheduleHtml += '<strong>' + appointment.patient.full_name + '</strong><br>';
+                scheduleHtml += '<small class="text-muted">' + appointment.doctor.full_name + '</small>';
+                scheduleHtml += '</div>';
+                scheduleHtml += '<div class="text-end">';
+                scheduleHtml += '<small>' + appointment.appointment_time + '</small><br>';
+                scheduleHtml += '<span class="badge bg-' + getStatusColor(appointment.status) + '">' + appointment.status + '</span>';
+                scheduleHtml += '</div>';
+                scheduleHtml += '</div>';
+            });
+        } else {
+            scheduleHtml = '<p class="text-muted">No appointments scheduled for today.</p>';
+        }
+        
+        $('#todaySchedule').html(scheduleHtml);
+    });
+}
+
+function viewAppointment(id) {
+    // Implementation for viewing appointment details
+    alert('View appointment details for ID: ' + id);
+}
+
+function editAppointment(id) {
+    // Implementation for editing appointment
+    alert('Edit appointment ID: ' + id);
+}
+
+function viewDoctorSchedules() {
+    // Implementation for viewing doctor schedules
+    alert('View doctor schedules');
+}
+
+function manageBills() {
+    // Implementation for managing bills
+    alert('Manage bills');
+}
+
+function getStatusColor(status) {
+    switch(status) {
+        case 'SCHEDULED': return 'primary';
+        case 'CONFIRMED': return 'info';
+        case 'IN_PROGRESS': return 'warning';
+        case 'COMPLETED': return 'success';
+        case 'CANCELLED': return 'danger';
+        case 'NO_SHOW': return 'secondary';
+        default: return 'secondary';
+    }
+}
+</script>
+{% endblock %}
